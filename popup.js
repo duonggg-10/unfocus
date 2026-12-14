@@ -3,19 +3,22 @@
  */
 'use strict';
 
-// ── DOM refs ──────────────────────────────────────────────────────────────
+const LOCKED_EXAM_DOMAINS = ['olm.vn', 'lms.vnedu.vn'];
+
 const mainToggle = document.getElementById('mainToggle');
 const statusCard = document.getElementById('statusCard');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
 const statusValue = document.getElementById('statusValue');
 const siteStatus = document.getElementById('siteStatus');
+const examBanner = document.getElementById('examBanner');
 const currentHostEl = document.getElementById('currentHost');
 const btnWhitelist = document.getElementById('btnWhitelist');
 const btnManage = document.getElementById('btnManage');
 const btnClosePanel = document.getElementById('btnClosePanel');
 const whitelistPanel = document.getElementById('whitelistPanel');
 const whitelistList = document.getElementById('whitelistList');
+const protectionGrid = document.getElementById('protectionGrid');
 const statTotal = document.getElementById('statTotal');
 const statSites = document.getElementById('statSites');
 const statWhite = document.getElementById('statWhite');
@@ -23,23 +26,43 @@ const footerNote = document.getElementById('footerNote');
 const btnClear = document.getElementById('btnClear');
 
 let currentHost = '';
+let isSpecialPage = false;
 let whitelist = [];
 let enabled = true;
 
-// ── Init ──────────────────────────────────────────────────────────────────
+function isLockedExamSite(host) {
+  if (!host) return false;
+  const h = host.toLowerCase();
+  return LOCKED_EXAM_DOMAINS.some(d => h === d || h.endsWith('.' + d));
+}
+
+function isInWhitelist(host) {
+  if (!host) return false;
+  const h = host.toLowerCase();
+  return whitelist.some(d => {
+    const clean = d.replace(/^\*\./, '').trim().toLowerCase();
+    return h === clean || h.endsWith('.' + clean);
+  });
+}
+
 async function init() {
-  // Lấy tab hiện tại
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && tab.url) {
     try {
-      currentHost = new URL(tab.url).hostname;
-    } catch (e) {
-      currentHost = tab.url;
+      const parsed = new URL(tab.url);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'file:') {
+        currentHost = parsed.hostname.toLowerCase();
+      } else {
+        isSpecialPage = true;
+        currentHost = '';
+      }
+    } catch (_) {
+      isSpecialPage = true;
+      currentHost = '';
     }
     currentHostEl.textContent = currentHost || '(trang đặc biệt)';
   }
 
-  // Lấy settings
   const result = await chrome.storage.local.get(['enabled', 'whitelist', 'stats']);
   enabled = result.enabled !== false;
   whitelist = result.whitelist || [];
@@ -50,17 +73,33 @@ async function init() {
   renderStats(result.stats || {});
 }
 
-function updateUI() {
-  const isWhitelisted = isInWhitelist(currentHost);
-  const isActive = enabled && !isWhitelisted;
+function setProtectionGridActive(active) {
+  protectionGrid.querySelectorAll('.protect-item').forEach(item => {
+    item.classList.toggle('active', active);
+    item.classList.toggle('disabled', !active);
+    const st = item.querySelector('.protect-status');
+    if (st) {
+      st.textContent = active ? '● ACTIVE' : '○ DISABLED';
+      st.classList.toggle('off', !active);
+    }
+  });
+}
 
-  if (isActive) {
-    statusCard.className = 'status-card active';
-    statusDot.className = 'status-dot';
-    statusText.textContent = 'Đang bảo vệ';
-    statusValue.className = 'status-value';
-    siteStatus.textContent = 'Tab focus tracking: BLOCKED';
-    siteStatus.style.color = 'var(--accent)';
+function updateUI() {
+  const isExamLocked = isLockedExamSite(currentHost);
+  const isWhitelisted = isInWhitelist(currentHost);
+  const isActive = enabled && !isWhitelisted && !isExamLocked && !isSpecialPage;
+
+  examBanner.classList.toggle('visible', isExamLocked);
+
+  if (isExamLocked) {
+    statusCard.className = 'status-card exam';
+    statusDot.className = 'status-dot exam';
+    statusText.textContent = 'An toàn phòng thi';
+    statusValue.className = 'status-value exam';
+    siteStatus.textContent = 'Tracking Blocker: TỰ ĐỘNG TẮT';
+    siteStatus.style.color = '#60a5fa';
+    setProtectionGridActive(false);
   } else if (!enabled) {
     statusCard.className = 'status-card';
     statusDot.className = 'status-dot inactive';
@@ -68,34 +107,42 @@ function updateUI() {
     statusValue.className = 'status-value inactive';
     siteStatus.textContent = 'Tab focus tracking: ALLOWED';
     siteStatus.style.color = 'var(--red)';
-  } else {
-    // Whitelisted
+    setProtectionGridActive(false);
+  } else if (isWhitelisted) {
     statusCard.className = 'status-card';
     statusDot.className = 'status-dot inactive';
     statusText.textContent = 'Trang ngoại lệ';
     statusValue.className = 'status-value inactive';
     siteStatus.textContent = 'Tab focus tracking: ALLOWED (ngoại lệ)';
     siteStatus.style.color = 'var(--yellow)';
+    setProtectionGridActive(false);
+  } else {
+    statusCard.className = 'status-card active';
+    statusDot.className = 'status-dot';
+    statusText.textContent = 'Đang bảo vệ';
+    statusValue.className = 'status-value';
+    siteStatus.textContent = isSpecialPage ? 'Hệ thống sẵn sàng' : 'Focus / Fullscreen / Key: BLOCKED';
+    siteStatus.style.color = 'var(--accent)';
+    setProtectionGridActive(!isSpecialPage);
   }
 }
 
 function updateWhitelistButton() {
-  const isWhitelisted = isInWhitelist(currentHost);
-  if (isWhitelisted) {
+  if (!currentHost || isLockedExamSite(currentHost)) {
+    btnWhitelist.disabled = true;
+    btnWhitelist.textContent = isLockedExamSite(currentHost) ? 'Đã khóa' : 'Ngoại lệ';
+    btnWhitelist.className = 'btn-site';
+    return;
+  }
+
+  btnWhitelist.disabled = false;
+  if (isInWhitelist(currentHost)) {
     btnWhitelist.textContent = 'Xóa ngoại lệ';
     btnWhitelist.className = 'btn-site whitelist-active';
   } else {
     btnWhitelist.textContent = 'Ngoại lệ';
     btnWhitelist.className = 'btn-site';
   }
-}
-
-function isInWhitelist(host) {
-  if (!host) return false;
-  return whitelist.some(d => {
-    if (d.startsWith('*.')) return host.endsWith(d.slice(1));
-    return host === d || host.endsWith('.' + d);
-  });
 }
 
 function renderStats(stats) {
@@ -109,6 +156,10 @@ function renderStats(stats) {
   }
 }
 
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function renderWhitelistPanel() {
   if (whitelist.length === 0) {
     whitelistList.innerHTML = '<div class="whitelist-empty">Chưa có trang nào trong danh sách ngoại lệ</div>';
@@ -116,17 +167,18 @@ function renderWhitelistPanel() {
   }
 
   whitelistList.innerHTML = whitelist.map((domain, i) => `
-    <div class="whitelist-entry">
-      <span class="wl-domain">${escapeHtml(domain)}</span>
-      <button class="btn-remove-wl" data-index="${i}" title="Xóa">×</button>
-    </div>
+  <div class="whitelist-entry">
+  <span class="wl-domain">${escapeHtml(domain)}</span>
+  <button class="btn-remove-wl" data-index="${i}" title="Xóa">×</button>
+  </div>
   `).join('');
 
   whitelistList.querySelectorAll('.btn-remove-wl').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const idx = parseInt(btn.dataset.index);
+      const idx = parseInt(btn.dataset.index, 10);
       whitelist.splice(idx, 1);
       await chrome.storage.local.set({ whitelist });
+      await chrome.runtime.sendMessage({ action: 'syncConfig' }).catch(() => {});
       renderWhitelistPanel();
       updateWhitelistButton();
       updateUI();
@@ -135,45 +187,39 @@ function renderWhitelistPanel() {
   });
 }
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function reloadCurrentTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab && tab.id) {
+    chrome.tabs.reload(tab.id);
+  }
 }
 
 // ── Events ────────────────────────────────────────────────────────────────
-
 mainToggle.addEventListener('change', async () => {
   enabled = mainToggle.checked;
   await chrome.storage.local.set({ enabled });
+  await chrome.runtime.sendMessage({ action: 'syncConfig' }).catch(() => {});
   updateUI();
-  
-  // Reload tab hiện tại để áp dụng
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab) {
-    chrome.tabs.reload(tab.id);
-  }
+  await reloadCurrentTab();
 });
 
 btnWhitelist.addEventListener('click', async () => {
-  if (!currentHost) return;
-  
+  if (!currentHost || isLockedExamSite(currentHost)) return;
+
   const idx = whitelist.indexOf(currentHost);
   if (idx >= 0) {
     whitelist.splice(idx, 1);
   } else {
     whitelist.push(currentHost);
   }
-  
+
   await chrome.storage.local.set({ whitelist });
+  await chrome.runtime.sendMessage({ action: 'syncConfig' }).catch(() => {});
   updateWhitelistButton();
   updateUI();
   statWhite.textContent = whitelist.length;
   renderWhitelistPanel();
-
-  // Reload tab
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab) {
-    chrome.tabs.reload(tab.id);
-  }
+  await reloadCurrentTab();
 });
 
 btnManage.addEventListener('click', () => {
@@ -191,12 +237,8 @@ btnClosePanel.addEventListener('click', () => {
 });
 
 btnClear.addEventListener('click', async () => {
-  await chrome.storage.local.set({
-    stats: { blocked: 0, sites: {}, startDate: Date.now() },
-    log: []
-  });
+  await chrome.runtime.sendMessage({ action: 'clearStats' }).catch(() => {});
   renderStats({ blocked: 0, sites: {}, startDate: Date.now() });
 });
 
-// ── Start ─────────────────────────────────────────────────────────────────
 init();

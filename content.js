@@ -1,78 +1,38 @@
 /**
- * FocusShield — content.js
- * Content script chạy tại document_start, inject script vào page context
- * để override các API trước khi bất kỳ code nào của trang chạy.
+ * FocusShield — content.js (ISOLATED World)
+ * Chỉ dùng để đồng bộ trạng thái & báo cáo thống kê cho background.
+ * Việc inject bảo vệ chính đã chuyển sang chrome.scripting.registerContentScripts (MAIN world).
  */
-
 (async function () {
   'use strict';
 
-  // Lấy trạng thái từ storage
-  const result = await chrome.storage.local.get(['enabled', 'whitelist', 'stats']);
-  const enabled = result.enabled !== false; // Mặc định bật
-  const whitelist = result.whitelist || [];
-  const stats = result.stats || { blocked: 0, sites: {} };
+  const LOCKED_DOMAINS = ['olm.vn', 'lms.vnedu.vn'];
+  const currentHost = (window.location.hostname || '').toLowerCase();
 
-  // Kiểm tra whitelist
-  const currentHost = window.location.hostname;
-  const isWhitelisted = whitelist.some(domain => {
-    if (domain.startsWith('*.')) {
-      return currentHost.endsWith(domain.slice(1));
-    }
-    return currentHost === domain || currentHost.endsWith('.' + domain);
-  });
-
-  if (!enabled || isWhitelisted) {
-    // Không inject nếu tắt hoặc trong whitelist
+  const isExamLocked = LOCKED_DOMAINS.some(d => currentHost === d || currentHost.endsWith('.' + d));
+  if (isExamLocked) {
     return;
   }
 
-  // ── Inject injected.js vào page context (WORLD: MAIN) ─────────────────────
-  // Dùng script tag để chạy trong page context, không phải isolated context
-  function injectScript(src) {
-    const script = document.createElement('script');
-    script.src = chrome.runtime.getURL(src);
-    script.onload = function () {
-      script.remove();
-    };
-    (document.head || document.documentElement).appendChild(script);
-  }
+  const result = await chrome.storage.local.get(['enabled', 'whitelist']);
+  const enabled = result.enabled !== false;
+  const whitelist = result.whitelist || [];
 
-  injectScript('injected.js');
-
-  // ── Chặn thêm ở content script level (isolated context) ──────────────────
-  
-  // Lắng nghe message từ popup để toggle
-  chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
-    if (msg.action === 'getStatus') {
-      sendResponse({
-        enabled: enabled,
-        host: currentHost,
-        whitelisted: isWhitelisted
-      });
-    }
-    if (msg.action === 'toggleSite') {
-      // Reload để áp dụng thay đổi
-      window.location.reload();
-    }
+  const isWhitelisted = whitelist.some(domain => {
+    const clean = domain.replace(/^\*\./, '').trim().toLowerCase();
+    return currentHost === clean || currentHost.endsWith('.' + clean);
   });
 
-  // ── Track stats ───────────────────────────────────────────────────────────
-  if (!stats.sites) stats.sites = {};
-  if (!stats.sites[currentHost]) {
-    stats.sites[currentHost] = { visits: 0, blocked: 0 };
+  if (!enabled || isWhitelisted) {
+    return;
   }
-  stats.sites[currentHost].visits++;
-  // Cập nhật blocked count khi có sự kiện bị chặn
-  stats.blocked = (stats.blocked || 0) + 1;
-  
-  await chrome.storage.local.set({ stats });
 
-  // ── Gửi thông báo cho background ─────────────────────────────────────────
-  chrome.runtime.sendMessage({
-    action: 'pageProtected',
-    host: currentHost,
-    timestamp: Date.now()
-  }).catch(() => {}); // Ignore nếu background chưa sẵn sàng
-
+  // Chỉ báo 1 lần ở top frame để thống kê chính xác
+  if (window === window.top) {
+    chrome.runtime.sendMessage({
+      action: 'pageProtected',
+      host: currentHost,
+      timestamp: Date.now()
+    }).catch(() => {});
+  }
 })();

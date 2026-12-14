@@ -5,51 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FocusShield</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
-
     :root {
       --bg-0: #0a0d12;
       --bg-1: #0f1318;
       --bg-2: #161b24;
       --bg-3: #1e2633;
       --accent: #00e87a;
-      --accent-dim: #00c464;
       --accent-glow: rgba(0, 232, 122, 0.15);
       --accent-glow2: rgba(0, 232, 122, 0.05);
       --red: #ff4d6d;
       --red-dim: rgba(255, 77, 109, 0.1);
       --yellow: #ffd166;
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.12);
       --text-0: #f0f4ff;
       --text-1: #8b9bbf;
-      --text-2: #4a5568;
+      --text-2: #5a6782;
       --border: rgba(255,255,255,0.06);
       --border-accent: rgba(0, 232, 122, 0.25);
-      --mono: 'JetBrains Mono', monospace;
-      --sans: 'Space Grotesk', sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Space Grotesk', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       width: 360px;
-      min-height: 480px;
+      min-height: 490px;
       background: var(--bg-0);
       color: var(--text-0);
       font-family: var(--sans);
-      overflow: hidden;
+      overflow-x: hidden;
       position: relative;
     }
 
-    /* Background grid */
     body::before {
       content: '';
       position: absolute;
       inset: 0;
-      background-image: 
+      background-image:
         linear-gradient(rgba(0,232,122,0.03) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0,232,122,0.03) 1px, transparent 1px);
       background-size: 20px 20px;
@@ -57,22 +51,16 @@
       z-index: 0;
     }
 
-    .container {
-      position: relative;
-      z-index: 1;
-      padding: 0;
-    }
+    .container { position: relative; z-index: 1; }
 
-    /* ── Header ── */
     .header {
       background: var(--bg-1);
       border-bottom: 1px solid var(--border);
-      padding: 16px 18px 14px;
+      padding: 15px 18px 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       position: relative;
-      overflow: hidden;
     }
 
     .header::after {
@@ -86,28 +74,10 @@
       opacity: 0.4;
     }
 
-    .logo-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .logo-icon {
-      width: 32px;
-      height: 32px;
-      position: relative;
-    }
-
-    .logo-icon svg {
-      width: 100%;
-      height: 100%;
-    }
-
-    .logo-text {
-      display: flex;
-      flex-direction: column;
-      line-height: 1;
-    }
+    .logo-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 32px; height: 32px; }
+    .logo-icon svg { width: 100%; height: 100%; }
+    .logo-text { display: flex; flex-direction: column; line-height: 1; }
 
     .logo-name {
       font-family: var(--mono);
@@ -120,25 +90,23 @@
 
     .logo-sub {
       font-size: 9px;
-      font-weight: 400;
       color: var(--text-2);
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      margin-top: 2px;
+      margin-top: 3px;
       font-family: var(--mono);
     }
 
     .version-tag {
       font-family: var(--mono);
       font-size: 9px;
-      color: var(--text-2);
+      color: var(--text-1);
       background: var(--bg-3);
       border: 1px solid var(--border);
       padding: 2px 6px;
       border-radius: 3px;
     }
 
-    /* ── Status Card ── */
     .status-card {
       margin: 14px 14px 0;
       background: var(--bg-1);
@@ -159,45 +127,32 @@
       background: linear-gradient(135deg, var(--bg-1), rgba(0,232,122,0.03));
     }
 
-    .status-card.active::before {
-      content: '';
-      position: absolute;
-      top: -30px;
-      right: -30px;
-      width: 80px;
-      height: 80px;
-      background: radial-gradient(circle, var(--accent-glow2), transparent 70%);
-      pointer-events: none;
+    .status-card.exam {
+      border-color: rgba(59, 130, 246, 0.35);
+      background: linear-gradient(135deg, var(--bg-1), var(--blue-dim));
     }
 
-    .status-left {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
+    .status-left { display: flex; flex-direction: column; gap: 3px; }
 
     .status-label {
       font-family: var(--mono);
       font-size: 9px;
-      font-weight: 500;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--text-2);
     }
 
     .status-value {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--accent);
       display: flex;
       align-items: center;
       gap: 7px;
-      transition: color 0.3s;
     }
 
-    .status-value.inactive {
-      color: var(--red);
-    }
+    .status-value.inactive { color: var(--red); }
+    .status-value.exam { color: var(--blue); }
 
     .status-dot {
       width: 7px;
@@ -206,67 +161,45 @@
       background: var(--accent);
       animation: pulse 2s infinite;
       flex-shrink: 0;
-      transition: background 0.3s;
     }
 
-    .status-dot.inactive {
-      background: var(--red);
-      animation: none;
-    }
+    .status-dot.inactive { background: var(--red); animation: none; }
+    .status-dot.exam { background: var(--blue); animation: none; }
 
     @keyframes pulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(0,232,122,0.4); }
       50% { box-shadow: 0 0 0 4px rgba(0,232,122,0); }
     }
 
-    /* Toggle switch */
-    .toggle-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .toggle {
-      position: relative;
-      width: 52px;
-      height: 28px;
-      cursor: pointer;
-    }
-
-    .toggle input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-      position: absolute;
-    }
+    .toggle-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .toggle { position: relative; width: 50px; height: 26px; cursor: pointer; }
+    .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
 
     .slider {
       position: absolute;
       inset: 0;
       background: var(--bg-3);
       border: 1px solid var(--border);
-      border-radius: 28px;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 26px;
+      transition: all 0.25s;
     }
 
     .slider::before {
       content: '';
       position: absolute;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       left: 3px;
       top: 50%;
       transform: translateY(-50%);
       background: var(--text-2);
       border-radius: 50%;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: all 0.25s;
     }
 
     input:checked + .slider {
       background: var(--accent-glow);
       border-color: var(--border-accent);
-      box-shadow: 0 0 12px rgba(0,232,122,0.2);
     }
 
     input:checked + .slider::before {
@@ -277,31 +210,28 @@
     .toggle-label {
       font-family: var(--mono);
       font-size: 8px;
-      letter-spacing: 0.1em;
       color: var(--text-2);
       text-transform: uppercase;
     }
 
-    /* ── Site Card ── */
     .site-card {
       margin: 8px 14px 0;
       background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 16px;
+      padding: 12px 14px;
     }
 
     .site-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      gap: 8px;
     }
 
     .site-label {
       font-family: var(--mono);
       font-size: 9px;
-      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--text-2);
     }
@@ -314,21 +244,18 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 200px;
+      max-width: 175px;
+      margin-top: 2px;
     }
 
-    .site-actions {
-      display: flex;
-      gap: 6px;
-    }
+    .site-actions { display: flex; gap: 6px; }
 
     .btn-site {
       font-family: var(--mono);
       font-size: 9px;
       font-weight: 500;
-      letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 5px 10px;
+      padding: 6px 9px;
       border-radius: 5px;
       border: 1px solid var(--border);
       background: var(--bg-2);
@@ -337,9 +264,14 @@
       transition: all 0.2s;
     }
 
-    .btn-site:hover {
+    .btn-site:hover:not(:disabled) {
       border-color: rgba(0,232,122,0.3);
       color: var(--accent);
+    }
+
+    .btn-site:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-site.whitelist-active {
@@ -348,25 +280,33 @@
       color: var(--red);
     }
 
-    /* ── Protection Grid ── */
+    .exam-banner {
+      display: none;
+      margin: 8px 14px 0;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--blue-dim);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      font-family: var(--mono);
+      font-size: 10px;
+      line-height: 1.4;
+      color: #93c5fd;
+    }
+    .exam-banner.visible { display: block; }
+
     .section-label {
       font-family: var(--mono);
       font-size: 9px;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--text-2);
-      margin: 14px 14px 8px;
+      margin: 12px 14px 8px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    .section-label::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
     .protection-grid {
       display: grid;
@@ -379,75 +319,41 @@
       background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 9px 10px;
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      transition: border-color 0.2s;
     }
 
-    .protect-item.active {
-      border-color: rgba(0,232,122,0.15);
-    }
-
-    .protect-icon {
-      font-size: 14px;
-      flex-shrink: 0;
-      margin-top: 1px;
-      filter: grayscale(0.3);
-    }
-
-    .protect-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
+    .protect-item.active { border-color: rgba(0,232,122,0.16); }
+    .protect-item.disabled { opacity: 0.5; }
+    .protect-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+    .protect-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
     .protect-name {
       font-family: var(--mono);
       font-size: 10px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text-0);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .protect-desc {
-      font-size: 9px;
-      color: var(--text-2);
-      line-height: 1.3;
-    }
+    .protect-desc { font-size: 9px; color: var(--text-2); line-height: 1.25; }
+    .protect-status { font-family: var(--mono); font-size: 8px; color: var(--accent); margin-top: 2px; }
+    .protect-status.off { color: var(--text-2); }
 
-    .protect-status {
-      font-family: var(--mono);
-      font-size: 8px;
-      color: var(--accent);
-      margin-top: 3px;
-    }
-
-    .protect-status.blocked {
-      color: var(--accent);
-    }
-
-    /* ── Stats Bar ── */
     .stats-bar {
       margin: 10px 14px 0;
       background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 16px;
+      padding: 11px 16px;
       display: flex;
-      gap: 0;
     }
 
-    .stat-item {
-      flex: 1;
-      text-align: center;
-      position: relative;
-    }
-
+    .stat-item { flex: 1; text-align: center; position: relative; }
     .stat-item:not(:last-child)::after {
       content: '';
       position: absolute;
@@ -458,41 +364,21 @@
       background: var(--border);
     }
 
-    .stat-num {
-      font-family: var(--mono);
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--accent);
-      line-height: 1;
-    }
+    .stat-num { font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .stat-label { font-size: 9px; color: var(--text-2); margin-top: 3px; font-family: var(--mono); text-transform: uppercase; }
 
-    .stat-label {
-      font-size: 9px;
-      color: var(--text-2);
-      margin-top: 3px;
-      font-family: var(--mono);
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-
-    /* ── Footer ── */
     .footer {
-      margin: 12px 14px 14px;
+      margin: 11px 14px 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    .footer-note {
-      font-size: 9px;
-      color: var(--text-2);
-      font-family: var(--mono);
-    }
+    .footer-note { font-size: 9px; color: var(--text-2); font-family: var(--mono); }
 
     .btn-clear {
       font-family: var(--mono);
       font-size: 9px;
-      letter-spacing: 0.08em;
       text-transform: uppercase;
       padding: 4px 10px;
       border-radius: 4px;
@@ -500,69 +386,32 @@
       background: transparent;
       color: var(--text-2);
       cursor: pointer;
-      transition: all 0.2s;
     }
 
-    .btn-clear:hover {
-      border-color: var(--red);
-      color: var(--red);
-    }
+    .btn-clear:hover { border-color: var(--red); color: var(--red); }
 
-    /* ── Whitelist panel ── */
     .whitelist-panel {
       display: none;
-      margin: 0 14px;
+      margin: 8px 14px 0;
       background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
     }
-
-    .whitelist-panel.visible {
-      display: block;
-    }
+    .whitelist-panel.visible { display: block; }
 
     .whitelist-header {
-      padding: 10px 14px;
+      padding: 9px 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    .whitelist-title {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--text-1);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-    }
-
-    .btn-close-panel {
-      background: none;
-      border: none;
-      color: var(--text-2);
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      transition: color 0.2s;
-    }
-
-    .btn-close-panel:hover { color: var(--text-0); }
-
-    .whitelist-list {
-      max-height: 120px;
-      overflow-y: auto;
-      padding: 6px;
-    }
-
-    .whitelist-empty {
-      text-align: center;
-      padding: 16px;
-      font-size: 11px;
-      color: var(--text-2);
-      font-family: var(--mono);
-    }
+    .whitelist-title { font-family: var(--mono); font-size: 10px; color: var(--text-1); text-transform: uppercase; }
+    .btn-close-panel { background: none; border: none; color: var(--text-2); cursor: pointer; font-size: 15px; }
+    .whitelist-list { max-height: 110px; overflow-y: auto; padding: 6px; }
+    .whitelist-empty { text-align: center; padding: 14px; font-size: 10px; color: var(--text-2); font-family: var(--mono); }
 
     .whitelist-entry {
       display: flex;
@@ -570,63 +419,31 @@
       justify-content: space-between;
       padding: 5px 8px;
       border-radius: 5px;
-      transition: background 0.15s;
     }
-
-    .whitelist-entry:hover {
-      background: var(--bg-2);
-    }
-
-    .wl-domain {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--text-1);
-    }
-
-    .btn-remove-wl {
-      background: none;
-      border: none;
-      color: var(--red);
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      opacity: 0.6;
-      transition: opacity 0.2s;
-    }
-
-    .btn-remove-wl:hover { opacity: 1; }
-
-    /* Scrollbar */
-    ::-webkit-scrollbar { width: 4px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 2px; }
+    .whitelist-entry:hover { background: var(--bg-2); }
+    .wl-domain { font-family: var(--mono); font-size: 11px; color: var(--text-1); }
+    .btn-remove-wl { background: none; border: none; color: var(--red); cursor: pointer; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="container">
-
-    <!-- Header -->
     <div class="header">
       <div class="logo-wrap">
         <div class="logo-icon">
           <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 2L4 8V16C4 22.63 9.37 28.78 16 30C22.63 28.78 28 22.63 28 16V8L16 2Z" 
+            <path d="M16 2L4 8V16C4 22.63 9.37 28.78 16 30C22.63 28.78 28 22.63 28 16V8L16 2Z"
                   fill="rgba(0,232,122,0.08)" stroke="#00e87a" stroke-width="1.5" stroke-linejoin="round"/>
             <circle cx="16" cy="15" r="4" fill="#00e87a" opacity="0.9"/>
-            <path d="M16 11V9M16 21V19M11 15H9M23 15H21" stroke="#00e87a" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M12.5 11.5L11 10M20.5 19.5L19 18M12.5 18.5L11 20M20.5 11.5L19 13" 
-                  stroke="#00e87a" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
           </svg>
         </div>
         <div class="logo-text">
           <span class="logo-name">FocusShield</span>
-          <span class="logo-sub">Tab Tracking Blocker</span>
+          <span class="logo-sub">Hardened Anti-Tracking</span>
         </div>
       </div>
-      <span class="version-tag">v1.0</span>
+      <span class="version-tag">v1.1</span>
     </div>
 
-    <!-- Status card -->
     <div class="status-card active" id="statusCard">
       <div class="status-left">
         <span class="status-label">Trạng thái bảo vệ</span>
@@ -634,8 +451,8 @@
           <span class="status-dot" id="statusDot"></span>
           <span id="statusText">Đang bảo vệ</span>
         </div>
-        <div style="margin-top:4px; font-size:9px; color:var(--text-2); font-family:var(--mono)" id="siteStatus">
-          Tab focus tracking: BLOCKED
+        <div style="margin-top:4px; font-size:9px; font-family:var(--mono)" id="siteStatus">
+          Tracking & Focus: BLOCKED
         </div>
       </div>
       <div class="toggle-wrap">
@@ -647,7 +464,10 @@
       </div>
     </div>
 
-    <!-- Site card -->
+    <div class="exam-banner" id="examBanner">
+      🔒 Tự động vô hiệu hóa trên <b>olm.vn</b> & <b>lms.vnedu.vn</b> để đảm bảo an toàn phòng thi.
+    </div>
+
     <div class="site-card">
       <div class="site-header">
         <div>
@@ -655,78 +475,73 @@
           <div class="site-host" id="currentHost">—</div>
         </div>
         <div class="site-actions">
-          <button class="btn-site" id="btnWhitelist" title="Cho phép trang này theo dõi focus">Ngoại lệ</button>
-          <button class="btn-site" id="btnManage" title="Quản lý danh sách ngoại lệ">Danh sách</button>
+          <button class="btn-site" id="btnWhitelist">Ngoại lệ</button>
+          <button class="btn-site" id="btnManage">Danh sách</button>
         </div>
       </div>
     </div>
 
-    <!-- Whitelist panel -->
     <div class="whitelist-panel" id="whitelistPanel">
       <div class="whitelist-header">
-        <span class="whitelist-title">⬜ Danh sách ngoại lệ</span>
+        <span class="whitelist-title">Danh sách ngoại lệ</span>
         <button class="btn-close-panel" id="btnClosePanel">×</button>
       </div>
-      <div class="whitelist-list" id="whitelistList">
-        <div class="whitelist-empty">Chưa có trang nào trong danh sách ngoại lệ</div>
-      </div>
+      <div class="whitelist-list" id="whitelistList"></div>
     </div>
 
-    <!-- Protection features -->
     <div class="section-label">Các lớp bảo vệ</div>
 
-    <div class="protection-grid">
+    <div class="protection-grid" id="protectionGrid">
       <div class="protect-item active">
         <span class="protect-icon">👁️</span>
         <div class="protect-info">
           <span class="protect-name">Visibility API</span>
-          <span class="protect-desc">document.hidden luôn = false</span>
-          <span class="protect-status blocked">● BLOCKED</span>
+          <span class="protect-desc">hidden = false, hasFocus = true</span>
+          <span class="protect-status">● ACTIVE</span>
+        </div>
+      </div>
+      <div class="protect-item active">
+        <span class="protect-icon">🖥️</span>
+        <div class="protect-info">
+          <span class="protect-name">Fullscreen Shield</span>
+          <span class="protect-desc">Chống lộ thoát toàn màn hình</span>
+          <span class="protect-status">● ACTIVE</span>
+        </div>
+      </div>
+      <div class="protect-item active">
+        <span class="protect-icon">⌨️</span>
+        <div class="protect-info">
+          <span class="protect-name">Win / Key Shield</span>
+          <span class="protect-desc">Chặn Meta, Alt+Tab, PrtSc</span>
+          <span class="protect-status">● ACTIVE</span>
         </div>
       </div>
       <div class="protect-item active">
         <span class="protect-icon">🎯</span>
         <div class="protect-info">
-          <span class="protect-name">Focus Events</span>
-          <span class="protect-desc">blur/focus/focusout</span>
-          <span class="protect-status blocked">● BLOCKED</span>
-        </div>
-      </div>
-      <div class="protect-item active">
-        <span class="protect-icon">📡</span>
-        <div class="protect-info">
-          <span class="protect-name">Beacon API</span>
-          <span class="protect-desc">Anti-tracking beacon</span>
-          <span class="protect-status blocked">● FILTERED</span>
-        </div>
-      </div>
-      <div class="protect-item active">
-        <span class="protect-icon">📜</span>
-        <div class="protect-info">
-          <span class="protect-name">Page Events</span>
-          <span class="protect-desc">pagehide/pageshow</span>
-          <span class="protect-status blocked">● BLOCKED</span>
-        </div>
-      </div>
-      <div class="protect-item active">
-        <span class="protect-icon">🔄</span>
-        <div class="protect-info">
-          <span class="protect-name">visibilitychange</span>
-          <span class="protect-desc">Event listeners</span>
-          <span class="protect-status blocked">● BLOCKED</span>
+          <span class="protect-name">Focus & Mouse</span>
+          <span class="protect-desc">blur/focusout/mouseleave</span>
+          <span class="protect-status">● ACTIVE</span>
         </div>
       </div>
       <div class="protect-item active">
         <span class="protect-icon">🛡️</span>
         <div class="protect-info">
-          <span class="protect-name">hasFocus()</span>
-          <span class="protect-desc">Luôn trả về true</span>
-          <span class="protect-status blocked">● SPOOFED</span>
+          <span class="protect-name">Anti-Tamper</span>
+          <span class="protect-desc">toString & iframe sandbox</span>
+          <span class="protect-status">● ACTIVE</span>
+        </div>
+      </div>
+      <div class="protect-item active">
+        <span class="protect-icon">📡</span>
+        <div class="protect-info">
+          <span class="protect-name">Beacon & Idle</span>
+          <span class="protect-desc">Lọc sendBeacon & IdleDetector</span>
+          <span class="protect-status">● ACTIVE</span>
         </div>
       </div>
     </div>
 
-    <!-- Stats bar -->
     <div class="stats-bar">
       <div class="stat-item">
         <div class="stat-num" id="statTotal">0</div>
@@ -742,12 +557,10 @@
       </div>
     </div>
 
-    <!-- Footer -->
     <div class="footer">
       <span class="footer-note" id="footerNote">Khởi động từ —</span>
       <button class="btn-clear" id="btnClear">Xóa thống kê</button>
     </div>
-
   </div>
 
   <script src="popup.js"></script>
